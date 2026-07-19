@@ -44,11 +44,29 @@ npm install
 npm start
 ```
 
-## Build installers
+## Releases (automated — no Mac required)
+
+Pushing this repo to GitHub gives you one-click builds for **both** Windows and
+macOS via GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)):
+
+1. **Actions → "Build & Release" → Run workflow** — or push a `v*` tag:
+   `git tag v1.0.0 && git push origin v1.0.0`.
+2. A Windows runner builds `WCAHT-Wallet-Setup-<version>.exe` and a macOS runner
+   builds `WCAHT-Wallet-<version>.dmg`; both are uploaded to a **draft** GitHub
+   Release (tag `v<version>`, taken from `package.json`).
+3. **Releases → publish the draft.** The download URLs then go live, e.g.
+   `https://github.com/phengtoeng/Denvion/releases/download/v1.0.0/WCAHT-Wallet-Setup-1.0.0.exe`
+
+Bump `version` in `package.json` for each new release. If the upload step fails
+with `403`, set **Settings → Actions → General → Workflow permissions** to
+**Read and write** and re-run.
+
+## Build installers locally (optional)
 
 > A single `.exe` cannot run on both operating systems — each OS produces its own
-> installer. **A macOS build must be produced on a Mac** (Apple's app-bundling and
-> code-signing only run on macOS); it cannot be cross-built from Windows.
+> installer. **A local macOS build must be produced on a Mac** (Apple's
+> app-bundling and code-signing only run on macOS); it cannot be cross-built from
+> Windows. Use the automated CI above to avoid needing a Mac at all.
 
 ### Windows (run on Windows) → `.exe`
 ```bash
@@ -56,7 +74,7 @@ npm install
 npm run dist:win
 ```
 Produces in `dist/`:
-- `WCAHT Wallet Setup 1.0.0.exe` — installer (Start-menu + desktop shortcut)
+- `WCAHT-Wallet-Setup-1.0.0.exe` — installer (Start-menu + desktop shortcut)
 - `WCAHT-Wallet-1.0.0-portable.exe` — portable, no install, double-click to run
 
 ### macOS (run on a Mac) → `.dmg`
@@ -64,7 +82,7 @@ Produces in `dist/`:
 npm install
 npm run dist:mac
 ```
-Produces `dist/WCAHT Wallet-1.0.0.dmg` (Intel + Apple-Silicon). Because it isn't
+Produces `dist/WCAHT-Wallet-1.0.0.dmg` (Intel + Apple-Silicon). Because it isn't
 Apple-code-signed, first launch is **right-click → Open** (Gatekeeper), or
 `xcodebuild`/`codesign` with your Apple Developer ID to sign it.
 
