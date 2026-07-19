@@ -1,0 +1,69 @@
+{
+  "name": "wcaht-wallet-desktop",
+  "productName": "WCAHT Wallet",
+  "version": "1.0.0",
+  "description": "WCAHT / Denvion standalone desktop wallet (Windows & macOS)",
+  "main": "main.js",
+  "author": "Denvion",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
+    "dist": "electron-builder -mwl"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.denvion.wcahtwallet",
+    "productName": "WCAHT Wallet",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "publish": [
+      { "provider": "github", "owner": "phengtoeng", "repo": "Denvion" }
+    ],
+    "files": [
+      "main.js",
+      "renderer/**/*",
+      "build/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "artifactName": "WCAHT-Wallet-Setup-${version}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WCAHT Wallet"
+    },
+    "portable": {
+      "artifactName": "WCAHT-Wallet-${version}-portable.exe"
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] }
+      ],
+      "category": "public.app-category.finance"
+    },
+    "dmg": {
+      "artifactName": "WCAHT-Wallet-${version}.${ext}",
+      "title": "WCAHT Wallet ${version}"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Finance"
+    }
+  }
+}

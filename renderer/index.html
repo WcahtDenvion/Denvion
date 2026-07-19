@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=400, initial-scale=1.0">
+  <title>WCAHT Wallet</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <!-- ── Lock Screen ─────────────────────────────────────────────────── -->
+  <div id="lockScreen" class="screen ls-screen">
+    <div class="ls-hero">
+      <div class="ls-video-logo" aria-label="WCAHT EVM wallet">
+        <video class="ls-hero-video" autoplay loop muted playsinline preload="metadata" poster="icons/icon128.png">
+          <source src="assets/denvion_evm.mp4" type="video/mp4">
+        </video>
+        <img class="ls-video-fallback" src="icons/icon128.png" alt="WCAHT">
+      </div>
+      <h2 class="ls-title">WCAHT Wallet</h2>
+      <p class="ls-subtitle" id="lockSubtitle">Enter password to unlock</p>
+    </div>
+    <div class="ls-form">
+      <!-- Mode toggle -->
+      <div class="ls-mode-tabs" id="lsModeTabs">
+        <button class="ls-mode-tab active" id="tabPassword">Password</button>
+        <button class="ls-mode-tab" id="tabPin">PIN</button>
+      </div>
+
+      <!-- Password section -->
+      <div id="lsPasswordSection">
+        <input type="password" id="lockPw" class="ls-input" placeholder="Password" autocomplete="off">
+        <input type="password" id="lockPwConfirm" class="ls-input" placeholder="Confirm password" style="display:none">
+        <div class="error-msg" id="lockError"></div>
+        <button class="ls-unlock-btn" id="lockBtn">Unlock</button>
+        <button class="ls-forgot-btn" id="btnForgotPassword">Forgot password?</button>
+      </div>
+
+      <!-- PIN section -->
+      <div id="lsPinSection" style="display:none">
+        <div class="pin-dots" id="pinDots">
+          <span class="pin-dot" id="pd0"></span>
+          <span class="pin-dot" id="pd1"></span>
+          <span class="pin-dot" id="pd2"></span>
+          <span class="pin-dot" id="pd3"></span>
+          <span class="pin-dot" id="pd4"></span>
+          <span class="pin-dot" id="pd5"></span>
+        </div>
+        <div class="error-msg" id="pinError"></div>
+        <div class="pin-pad">
+          <button class="pin-key" data-v="1">1</button>
+          <button class="pin-key" data-v="2">2</button>
+          <button class="pin-key" data-v="3">3</button>
+          <button class="pin-key" data-v="4">4</button>
+          <button class="pin-key" data-v="5">5</button>
+          <button class="pin-key" data-v="6">6</button>
+          <button class="pin-key" data-v="7">7</button>
+          <button class="pin-key" data-v="8">8</button>
+          <button class="pin-key" data-v="9">9</button>
+          <button class="pin-key pin-clear" id="pinClear">⌫</button>
+          <button class="pin-key" data-v="0">0</button>
+          <button class="pin-key pin-ok" id="pinOk">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Forgot Password Modal ──────────────────────────────────────────── -->
+  <div id="forgotModal" class="fp-overlay" style="display:none">
+    <div class="fp-modal">
+      <div class="fp-icon">⚠️</div>
+      <h3 class="fp-title">Forgot Password?</h3>
+      <p class="fp-body">Your password <strong>cannot be recovered</strong> — it encrypts your private keys locally and is never stored.<br><br>You can <strong>reset the wallet</strong> and re-import your private key. All current wallet data will be permanently erased.</p>
+      <div class="fp-phrase-wrap">
+        <label class="fp-label">Type <strong style="color:var(--red)">RESET</strong> to confirm</label>
+        <input type="text" id="fpConfirmInput" class="fp-seed-input" style="resize:none;font-size:13px" placeholder="RESET" autocomplete="off">
+        <div class="fp-seed-error" id="fpSeedError"></div>
+      </div>
+      <div class="fp-actions">
+        <button class="fp-btn-cancel" id="btnForgotCancel">Cancel</button>
+        <button class="fp-btn-reset" id="btnForgotConfirm">Erase &amp; Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New wallets stay marked as unbacked-up until this checkpoint completes. -->
+  <div id="backupModal" class="fp-overlay" style="display:none">
+    <div class="fp-modal backup-modal" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+      <div class="backup-shield">BACKUP</div>
+      <h3 class="fp-title" id="backupTitle">Secure Your New Wallet</h3>
+      <p class="fp-body">This key is the only way to recover your wallet. WCAHT cannot reset or recover it. Keep it offline and never share it.</p>
+      <div class="backup-addresses">
+        <div><span>Native</span><code id="backupNativeAddress">-</code></div>
+        <div><span>EVM</span><code id="backupEvmAddress">-</code></div>
+      </div>
+      <div class="backup-secret-wrap">
+        <label class="fp-label">Private / secret key</label>
+        <div id="backupSecret" class="backup-secret">Hidden until you choose Show</div>
+      </div>
+      <div class="backup-actions-row">
+        <button class="btn btn-outline" id="btnBackupShow">Show</button>
+        <button class="btn btn-outline" id="btnBackupCopy">Copy Secret</button>
+        <button class="btn btn-primary" id="btnBackupDownload">Download JSON</button>
+      </div>
+      <label class="backup-confirm">
+        <input type="checkbox" id="backupConfirmed">
+        <span>I saved the key securely and understand it cannot be recovered.</span>
+      </label>
+      <div class="fp-seed-error" id="backupError"></div>
+      <button class="btn btn-primary btn-full" id="btnBackupContinue" disabled>Continue to Wallet</button>
+    </div>
+  </div>
+
+  <!-- ── Main Screen ─────────────────────────────────────────────────── -->
+  <div id="mainScreen" class="screen ms-screen" style="display:none">
+    <!-- Animated Hero Block: header + wallet selector + balance all flow as one -->
+    <div class="ms-hero">
+    <!-- Header -->
+    <div class="ms-header">
+      <div class="ms-header-left">
+        <div class="ms-logo"><img src="icons/icon32.png" alt="W" style="width:24px;height:24px;object-fit:contain;"></div>
+        <span class="ms-brand">WCAHT</span>
+      </div>
+      <div class="ms-header-right">
+        <div class="ms-net-pill">
+          <span class="ms-net-dot" id="netDot"></span>
+          <select id="networkSelect" class="ms-net-select">
+            <option value="http://139.99.150.23:8901">WCAHT Mainnet (N5)</option>
+            <option value="http://51.79.176.134:8901">WCAHT Mainnet (N6)</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </div>
+        <button class="ms-icon-btn" id="btnSettings" title="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="ms-icon-btn lock" id="btnLockWallet" title="Lock">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </div>
+    </div><!-- /ms-hero -->
+
+    <!-- No Wallets -->
+    <div id="noWallets" style="display:none">
+      <div class="empty-state">
+        <div class="logo-big" style="margin-bottom:16px"><img src="icons/icon128.png" alt="WCAHT" style="width:72px;height:72px;object-fit:contain;"></div>
+        <h3>Welcome to WCAHT Wallet</h3>
+        <p>Create a universal WCAHT wallet with a paired base58 address and EVM 0x address, or import an existing key.</p>
+        <button class="btn btn-primary btn-full" id="btnCreateFromEmpty">Create Universal Wallet</button>
+        <button class="btn btn-outline btn-full" id="btnImportFromEmpty" style="margin-top:8px">Import Wallet</button>
+      </div>
+    </div>
+
+    <!-- Wallet List View (All Wallets) -->
+    <div id="walletsView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromWallets">←</button>
+        <h3>My Wallets</h3>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn btn-primary btn-sm" id="btnCreateFromList">+ New</button>
+          <button class="btn btn-outline btn-sm" id="btnImportFromList">Import</button>
+        </div>
+      </div>
+      <div id="walletsList" class="wallets-list"></div>
+    </div>
+
+    <!-- Dashboard Account View -->
+    <div id="accountView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromAccount">←</button>
+        <h3>Dashboard Account</h3>
+      </div>
+      <!-- Not Signed In -->
+      <div id="acctNotLoggedIn">
+        <div class="acct-hero">
+          <div class="acct-icon">🔗</div>
+          <h4>Connect to WCAHT Dashboard</h4>
+          <p class="acct-desc">Sign in with your active wallet to access the full dashboard — monitor nodes, view staking rewards, and manage your account.</p>
+        </div>
+        <div class="form-group">
+          <label>Dashboard URL</label>
+          <input type="text" id="dashboardUrl" class="input" value="https://denvion.com" placeholder="https://denvion.com">
+        </div>
+        <button class="btn btn-primary btn-full" id="btnDashLogin">Sign In with Wallet</button>
+        <div class="error-msg" id="acctError"></div>
+      </div>
+      <!-- Signed In -->
+      <div id="acctLoggedIn" style="display:none">
+        <div class="acct-profile">
+          <div class="acct-avatar" id="acctAvatar">?</div>
+          <div>
+            <div class="acct-name" id="acctName">—</div>
+            <div class="acct-addr" id="acctAddr">—</div>
+          </div>
+        </div>
+        <div class="acct-info-row">
+          <span>Status</span>
+          <span class="acct-badge">Connected</span>
+        </div>
+        <button class="btn btn-outline btn-full" id="btnOpenDashboard" style="margin-top:12px">Open Dashboard</button>
+        <button class="btn btn-outline btn-full" id="btnDashLogout" style="margin-top:8px;border-color:var(--red);color:var(--red)">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Wallet View -->
+    <div id="walletView" style="display:none">
+      <!-- Wallet Selector + Balance inside hero wrapper -->
+      <div class="ms-wallet-selector">
+        <select id="walletSelect" class="ms-wallet-sel"></select>
+        <button class="ms-sel-btn" id="btnManageWallets" title="All Wallets">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="ms-sel-btn" id="btnNewWallet" title="New Wallet">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <!-- Balance Card -->
+      <div class="ms-balance-card">
+        <div class="ms-bal-label">BALANCE</div>
+        <div class="ms-bal-main" id="balMain">—</div>
+        <div class="ms-bal-sub" id="balKak">—</div>
+        <div class="ms-addr-row">
+          <span class="ms-addr-text" id="addrText">—</span>
+          <button class="ms-copy-btn" id="btnCopyAddr" title="Copy base58 address">📋</button>
+        </div>
+        <div class="ms-addr-row ms-evm-row">
+          <span class="ms-addr-text" id="evmAddrText">—</span>
+          <button class="ms-copy-btn" id="btnCopyEvmAddr" title="Copy EVM 0x address">0x</button>
+        </div>
+        <div class="ms-wallet-note">Universal wallets expose both base58 and EVM 0x addresses from one key.</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="ms-action-row">
+        <button class="ms-action-btn" id="btnSend">
+          <span class="ms-action-icon send">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </span>
+          <span>Send</span>
+        </button>
+        <button class="ms-action-btn" id="btnReceive">
+          <span class="ms-action-icon recv">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+          </span>
+          <span>Receive</span>
+        </button>
+        <button class="ms-action-btn" id="btnRefresh">
+          <span class="ms-action-icon refresh">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </span>
+          <span>Refresh</span>
+        </button>
+        <button class="ms-action-btn" id="btnAccount">
+          <span class="ms-action-icon acct">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span>Dashboard</span>
+        </button>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="ms-status-bar" id="statusBar">
+        <span id="nodeStatus">Connecting…</span>
+      </div>
+
+      <!-- TX History -->
+      <div class="ms-section">
+        <div class="ms-section-header">Recent Activity</div>
+        <div id="txList" class="tx-list">
+          <div class="empty-tx">No transactions yet</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Send View -->
+    <div id="sendView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromSend">←</button>
+        <h3>Send WCAHT</h3>
+      </div>
+      <div class="form-group">
+        <label>Recipient Address</label>
+        <input type="text" id="sendTo" class="input" placeholder="Enter WCAHT base58 or EVM 0x address">
+      </div>
+      <div class="form-group">
+        <label>Amount (WCAHT)</label>
+        <input type="number" id="sendAmount" class="input" placeholder="0.0000" step="0.0001" min="0">
+        <div class="input-hint">
+          <span id="sendAvailable">Available: —</span>
+          <button class="link-btn" id="btnSendMax">MAX</button>
+        </div>
+        <div class="input-hint" id="sendFundingSource">Native is used first; EVM is used when native funds are insufficient.</div>
+      </div>
+      <div class="form-group">
+        <div class="fee-row">
+          <span>Network Fee</span>
+          <span id="sendFee">Native: 0.000005 WCAHT; EVM: calculated at MAX/send</span>
+        </div>
+      </div>
+      <div class="error-msg" id="sendError"></div>
+      <button class="btn btn-primary btn-full" id="sendBtn">Send</button>
+    </div>
+
+    <!-- Receive View -->
+    <div id="receiveView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromRecv">←</button>
+        <h3>Receive WCAHT</h3>
+      </div>
+      <div class="receive-card">
+        <div class="qr-canvas-wrap"><canvas id="qrCode"></canvas></div>
+        <div class="recv-label">Base58 address</div>
+        <div class="recv-addr" id="recvAddr">—</div>
+        <button class="btn btn-outline btn-full" id="btnCopyRecvAddr">Copy Base58 Address</button>
+        <div class="recv-label" style="margin-top:12px">EVM 0x address</div>
+        <div class="recv-addr" id="recvEvmAddr">—</div>
+        <button class="btn btn-outline btn-full" id="btnCopyRecvEvmAddr">Copy EVM Address</button>
+      </div>
+    </div>
+
+    <!-- Create Wallet View -->
+    <div id="createView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromCreate">←</button>
+        <h3>Create Wallet</h3>
+      </div>
+      <div class="form-group">
+        <label>Wallet Name</label>
+        <input type="text" id="createName" class="input" placeholder="My Wallet">
+      </div>
+      <div class="error-msg" id="createError"></div>
+      <button class="btn btn-primary btn-full" id="btnDoCreate">Create</button>
+    </div>
+
+    <!-- Import Wallet View -->
+    <div id="importView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromImport">←</button>
+        <h3>Import Wallet</h3>
+      </div>
+      <div class="form-group">
+        <label>Wallet Name</label>
+        <input type="text" id="importName" class="input" placeholder="Imported Wallet">
+      </div>
+      <div class="form-group">
+        <label>Private Key</label>
+        <textarea id="importKey" class="input textarea" placeholder="0x EVM private key, secp256k1:key, base58 Ed25519 key, hex, or JSON array" rows="3"></textarea>
+      </div>
+      <div class="error-msg" id="importError"></div>
+      <button class="btn btn-primary btn-full" id="btnDoImport">Import</button>
+    </div>
+
+    <!-- Settings View -->
+    <div id="settingsView" class="sub-view" style="display:none">
+      <div class="sub-header">
+        <button class="back-btn" id="btnBackFromSettings">←</button>
+        <h3>Settings</h3>
+      </div>
+      <div class="settings-list">
+        <div class="setting-item">
+          <span>Wallet Name</span>
+          <input type="text" id="settWalletName" class="input input-sm">
+          <button class="btn btn-sm" id="btnRename">Save</button>
+        </div>
+        <div class="setting-item">
+          <span>Custom RPC URL</span>
+          <input type="text" id="settRpcUrl" class="input input-sm" placeholder="http://host:port">
+          <button class="btn btn-sm" id="btnSetRpc">Set</button>
+        </div>
+        <div class="setting-item" id="settChangeAuthRow">
+          <span id="settAuthLabel">Security Method</span>
+          <button class="btn btn-sm" id="btnChangeAuth">Change…</button>
+        </div>
+        <div id="settChangeAuthForm" style="display:none;padding:8px 0 4px">
+          <div id="settChangeAuthInner"></div>
+          <div class="error-msg" id="settChangeAuthMsg"></div>
+        </div>
+        <div class="setting-item danger">
+          <span>Export Private Key</span>
+          <button class="btn btn-danger btn-sm" id="btnExport">Export</button>
+        </div>
+        <div class="setting-item danger">
+          <span>Delete Wallet</span>
+          <button class="btn btn-danger btn-sm" id="btnDelete">Delete</button>
+        </div>
+      </div>
+      <div class="error-msg" id="settingsMsg"></div>
+    </div>
+  </div>
+
+  <!-- ── Embedded Dashboard View – Light Professional Layout ─────────────── -->
+  <div id="dashView" style="display:none">
+    <div class="dv-root">
+
+      <!-- Top bar -->
+      <div class="dv-topbar">
+        <button class="dv-back-btn" id="btnBackFromDash">←</button>
+        <div class="dv-brand">
+          <div class="dv-logo"><img src="icons/icon32.png" alt="W" style="width:24px;height:24px;object-fit:contain;"></div>
+          <span class="dv-brand-name">WCAHT Wallet</span>
+        </div>
+        <div class="dv-topbar-actions">
+          <button class="dv-chip-btn" id="btnDashNew">+ New</button>
+          <button class="dv-chip-btn outline" id="btnDashImport">Import</button>
+          <button class="dv-signout-btn" id="btnDashSignOut">Sign Out</button>
+          <button class="dv-settings-btn" id="btnDashSettings" title="Settings">⚙</button>
+        </div>
+      </div>
+
+      <!-- Wallet chips strip (horizontal wallet switcher) -->
+      <div class="dv-wlt-strip" id="dashSideList"></div>
+
+      <!-- Balance card -->
+      <div class="dv-balance-card">
+        <div class="dv-balance-hdr">
+          <div class="dv-balance-wlt-info">
+            <div class="dv-bal-avatar" id="dashWltAvatar">?</div>
+            <div>
+              <div class="dv-wlt-name" id="dashWltName">—</div>
+              <div class="dv-wlt-addr" id="dashWltAddr">—</div>
+            </div>
+          </div>
+          <div class="dv-balance-actions">
+            <button class="dv-icon-action" id="btnDashCopyAddr" title="Copy Address">⧉</button>
+            <button class="dv-icon-action accent" id="btnDashAirdrop" title="Airdrop">🪙</button>
+          </div>
+        </div>
+        <div class="dv-balance-body">
+          <div class="dv-bal-lbl">Total Balance</div>
+          <div class="dv-bal-main" id="dashStBal">—</div>
+          <div class="dv-bal-sub" id="dashStKak">—</div>
+        </div>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="dv-stats-strip">
+        <div class="dv-stat-item">
+          <div class="dv-stat-val sent" id="dashStSent">—</div>
+          <div class="dv-stat-lbl">Sent TXs</div>
+        </div>
+        <div class="dv-stat-sep"></div>
+        <div class="dv-stat-item">
+          <div class="dv-stat-val recv" id="dashStRecv">—</div>
+          <div class="dv-stat-lbl">Received</div>
+        </div>
+        <div class="dv-stat-sep"></div>
+        <div class="dv-stat-item">
+          <div class="dv-stat-val" id="dashStUsd">—</div>
+          <div class="dv-stat-lbl">USD Value</div>
+        </div>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="dv-tabs" id="dashTabsRow">
+        <button class="dash-tab active" data-tab="send">Send</button>
+        <button class="dash-tab" data-tab="receive">Receive</button>
+        <button class="dash-tab" data-tab="stake">Stake</button>
+        <button class="dash-tab" data-tab="history">History</button>
+        <button class="dash-tab" data-tab="contacts">Contacts</button>
+      </div>
+
+      <!-- Tab content (scrollable) -->
+      <div class="dv-tab-body" id="dashTabBody"></div>
+
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ── Coin Price Ticker ──────────────────────────────────────────────── -->
+  <div class="popup-ticker" id="popupTicker">
+    <div class="popup-ticker-track" id="popupTickerTrack">
+      <span style="color:#475569;font-size:10px;padding:0 12px;white-space:nowrap">Loading…</span>
+    </div>
+  </div>
+
+  <!-- Desktop wiring: shim chrome.* first, then the crypto libs the engine
+       expects as globals (the extension loaded these via importScripts), then
+       the wallet engine, then the UI. -->
+  <script src="chrome-shim.js"></script>
+  <script src="lib/nacl-fast.min.js"></script>
+  <script src="lib/wcaht-evm.min.js"></script>
+  <script src="lib/ethers.umd.min.js"></script>
+  <script src="lib/qrcode.js"></script>
+  <script src="engine.js"></script>
+  <script src="popup.js"></script>
+  <script src="ticker.js"></script>
+</body>
+</html>

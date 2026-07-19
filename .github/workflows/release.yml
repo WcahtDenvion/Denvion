@@ -1,0 +1,47 @@
+name: Build & Release
+
+# Builds the Windows .exe and macOS .dmg on GitHub's runners and uploads them
+# to a GitHub Release (tag = v<version> from package.json). No Mac needed on
+# your side. Trigger it from the Actions tab ("Run workflow"), or by pushing a
+# git tag like v1.0.0.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # lets electron-builder create the Release + upload assets
+
+jobs:
+  build:
+    strategy:
+      max-parallel: 1        # both runners target one release; avoid a create race
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+          - os: macos-latest
+            script: dist:mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build and publish to GitHub Release
+        run: npm run ${{ matrix.script }} -- --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No Apple signing certificate — build an unsigned .dmg instead of
+          # failing while trying to auto-discover a signing identity.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
