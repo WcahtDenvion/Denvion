@@ -187,9 +187,10 @@ async function loadState() {
   state.activeWalletId = data.activeWalletId || null;
   state.network = data.network || DEFAULT_NETWORK;
   // Auto-heal stored networks that point at a decommissioned or plain-http node
-  // (localhost, the old N5 IP, or the retired sslip.io host). These caused the
-  // "Node offline" state on existing installs; migrate them to the HTTPS proxy.
-  const staleRpc = /(localhost|127\.0\.0\.1|139\.99\.150\.23|51\.79\.176\.134|52-206-203-33\.sslip\.io|:8901)/;
+  // (localhost, a raw validator on :8901, or the retired sslip.io host). These
+  // caused the "Node offline" state on existing installs; migrate them to the
+  // HTTPS proxy. Every old raw-IP node URL used :8901, so that catches them all.
+  const staleRpc = /(localhost|127\.0\.0\.1|sslip\.io|:8901)/;
   if (state.network && (staleRpc.test(state.network.rpcUrl || '') || /^http:\/\//.test(state.network.rpcUrl || ''))) {
     state.network = DEFAULT_NETWORK;
     chrome.storage.local.set({ network: state.network });

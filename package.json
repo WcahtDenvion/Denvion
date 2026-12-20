@@ -25,7 +25,7 @@
       "buildResources": "build"
     },
     "publish": [
-      { "provider": "github", "owner": "phengtoeng", "repo": "Denvion" }
+      { "provider": "github", "owner": "WcahtDenvion", "repo": "Denvion" }
     ],
     "files": [
       "main.js",

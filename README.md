@@ -55,7 +55,7 @@ macOS via GitHub Actions ([.github/workflows/release.yml](.github/workflows/rele
    builds `WCAHT-Wallet-<version>.dmg`; both are uploaded to a **draft** GitHub
    Release (tag `v<version>`, taken from `package.json`).
 3. **Releases → publish the draft.** The download URLs then go live, e.g.
-   `https://github.com/phengtoeng/Denvion/releases/download/v1.0.0/WCAHT-Wallet-Setup-1.0.0.exe`
+   `https://github.com/WcahtDenvion/Denvion/releases/download/v1.0.0/WCAHT-Wallet-Setup-1.0.0.exe`
 
 Bump `version` in `package.json` for each new release. If the upload step fails
 with `403`, set **Settings → Actions → General → Workflow permissions** to
